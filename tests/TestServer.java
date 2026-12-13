@@ -8,10 +8,14 @@ final class TestServer implements AutoCloseable {
     private final ConfigurableWebServerApplicationContext context;
 
     TestServer(Path file, String token, ChatModel model) {
+        this(file, token, model, 65536);
+    }
+
+    TestServer(Path file, String token, ChatModel model, int limit) {
         context = (ConfigurableWebServerApplicationContext) new SpringApplicationBuilder(Server.class)
             .initializers(application -> application.getBeanFactory().registerSingleton("testModel", model))
             .run("--server.port=0", "--bureau.db=" + file, "--bureau.token=" + token,
-                 "--logging.level.root=WARN");
+                 "--bureau.max-input-bytes=" + limit, "--logging.level.root=WARN");
     }
 
     int port() {

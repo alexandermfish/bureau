@@ -14,13 +14,13 @@
 
 ## 13 December 2026 — Optional practice
 
-- Updated the practice spec, overview, workspace, B02 and status. Start with occasional pseudorandom prompts that the learner can skip. Defer progress metadata and personalised scheduling.
+- Updated the practice spec, overview, workspace, “Explain a human handoff” ticket and status. Start with occasional pseudorandom prompts that the learner can skip. Defer progress metadata and personalised scheduling.
 
 ## 13 December 2026 — Phone and occupational workspace requirements
 
 - Updated docs/bureau.md, docs/workspace.md and STATUS.md with phone acceptance checks, progress measurement, local execution and the metadata-only sync boundary. Proposed metrics await review.
 
-## 13 December 2026 — B05–B06 local chat
+## 13 December 2026 — Local login and persistent chat
 
 - Switched pom.xml, Makefile, db/application.properties and src/bureau/Server.java to Spring Boot MVC and Security. Updated db/schema.sql, RunStore.java and Cli.java. Added ChatController.java, ChatSession.java, CodexChat.java and ConversationRepository.java under src/bureau/.
 - Updated tests/BureauTest.java and tests/PersistenceTest.java. Added tests/TestServer.java and tests/ChatTest.java. Updated README.md, AGENTS.md, STATUS.md and docs/{bureau,tickets,workspace}.md. Repository access through a future frontend is recorded as a later feature.
@@ -32,7 +32,7 @@
 - Added pom.xml, db/schema.sql, Database.java and LoopRepository.java. Updated RunStore.java, Server.java, Makefile, bureau, .gitignore and PersistenceTest.java. README.md and STATUS.md document the build. AGENTS.md records the no-Python preference.
 - Verified six Java tests with `make test`, then ran `make import`, `./bureau runs` and `./bureau run retry` on a temporary pre-change database. Replay preserved its SHA-256 digest. Generated classes live in target/ and Maven caches dependencies under .bureau/. To roll back, restore the previous build and Java sources together. The database format is compatible.
 
-## 12 December 2026 — B04 SQLite recordings
+## 12 December 2026 — Store immutable recordings in SQLite
 
 - Added src/bureau/RunStore.java and tests/PersistenceTest.java. Updated Makefile, demo.json, Snapshot.java, Server.java, Cli.java, BureauTest.java, README.md, docs/tickets.md and STATUS.md.
 - Ran JAVA_HOME=/opt/rustrover/jbr make test (5 passed), make import against a temporary DB and ./bureau run retry across two starts without demo.json. The test database occupied 20 KiB. To switch back to earlier data, stop the server and use make serve DB=/path/to/backup.db. Keep the current database for recovery.

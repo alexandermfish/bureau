@@ -10,6 +10,11 @@ CREATE TABLE IF NOT EXISTS conversation (
 
 CREATE INDEX IF NOT EXISTS conversation_owner ON conversation(owner, created_at);
 
+CREATE TABLE IF NOT EXISTS conversation_activity (
+    conversation_id TEXT PRIMARY KEY NOT NULL REFERENCES conversation(id),
+    completed_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS message (
     conversation_id TEXT NOT NULL REFERENCES conversation(id),
     position INTEGER NOT NULL CHECK (position >= 0),

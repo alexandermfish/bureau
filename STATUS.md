@@ -2,11 +2,11 @@
 
 [Turning repeatable skills into API endpoints](docs/workspace.md#turn-repeatable-skills-into-api-endpoints) is a standing design directive. Skill endpoints and automatic selection are future work.
 
-[Phase 1 tickets B07–B09](docs/tickets.md) cover finding conversations, bounding model requests and a phone-sized local chat page. These are proposed tasks. The review found only README.md tracked by Git, so a fresh checkout currently lacks the application.
+[Phase 1](docs/tickets.md) covers finding conversations, bounding model requests and a phone-sized local chat page. The review found only README.md tracked by Git, so a fresh checkout currently lacks the application.
 
 The [visual stretch goal](docs/workspace.md#visual-stretch-goal) draws on *ZERO PARADES* and *Disco Elysium*.
 
-The first [practice prompts](docs/practice.md) will be optional and pseudorandom. Personal progress metadata, rank and spaced repetition are deferred. The parked B02 fixture explores that later behaviour.
+The first [practice prompts](docs/practice.md) will be optional and pseudorandom. Personal progress metadata, rank and spaced repetition are deferred. The parked “Explain a human handoff” fixture explores that later behaviour.
 
 13 December 2026 — Spring Boot 4.2.0, Java 25, jOOQ and SQLite. The CLI supports one local identity (Alex), bearer login, saved threads and chat through the signed-in Codex CLI. A real synthetic exchange recovered the requested phrase after restarting the server. See [local commands](README.md).
 

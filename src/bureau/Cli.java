@@ -47,6 +47,9 @@ public class Cli {
             return switch (args[0]) {
                 case "whoami" -> request("/api/v1/me", null);
                 case "new" -> request("/api/v1/chats", "{}");
+                case "recent" -> Arrays.stream(json.fromJson(request("/api/v1/chats/recent", null), ChatSummary[].class))
+                    .map(chat -> chat.label() + "  " + chat.id())
+                    .collect(Collectors.joining("\n"));
                 case "chats", "runs" -> {
                     String path = args[0].equals("runs") ? Server.RUNS : "/api/v1/chats";
                     yield String.join("\n", json.fromJson(request(path, null), String[].class));
@@ -70,7 +73,7 @@ public class Cli {
     }
 
     private IllegalArgumentException usage() {
-        return new IllegalArgumentException("Usage: bureau login | whoami | new | chats | history ID | say ID TEXT | runs | run ID");
+        return new IllegalArgumentException("Usage: bureau login | whoami | new | chats | recent | history ID | say ID TEXT | runs | run ID");
     }
 
     private String request(String path, String body) throws IOException, InterruptedException {
@@ -80,6 +83,12 @@ public class Cli {
             request.header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body));
         }
         var response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() == 413) {
+            throw new IOException("HTTP 413 — Shorten the message or start a fresh conversation with /new.");
+        }
+        if (response.statusCode() == 409) {
+            throw new IOException("HTTP 409 — Wait for the current reply and reopen the conversation.");
+        }
         if (response.statusCode() != 200) {
             throw new IOException("HTTP " + response.statusCode());
         }

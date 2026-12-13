@@ -10,8 +10,16 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.lang.ProcessBuilder.Redirect.DISCARD;
 
 final class CodexChat implements ChatModel {
+    static byte[] input(List<Message> history) {
+        String prompt = """
+            Answer the final user message as a conversational assistant. Use only this
+            conversation for context. Do not invoke tools or access files.
+            """ + new Gson().toJson(history);
+        return prompt.getBytes(UTF_8);
+    }
+
     @Override
-    public String reply(List<Message> history) throws IOException, InterruptedException {
+    public String reply(byte[] prompt) throws IOException, InterruptedException {
         var directory = Files.createTempDirectory("bureau-turn-");
         var answer = directory.resolve("reply.txt");
         var command = new ProcessBuilder("codex", "exec", "--ephemeral", "--ignore-user-config",
@@ -27,11 +35,7 @@ final class CodexChat implements ChatModel {
             Process process = command.start();
             try {
                 try (var input = process.getOutputStream()) {
-                    String prompt = """
-                        Answer the final user message as a conversational assistant. Use only this
-                        conversation for context. Do not invoke tools or access files.
-                        """ + new Gson().toJson(history);
-                    input.write(prompt.getBytes(UTF_8));
+                    input.write(prompt);
                 }
                 if (!process.waitFor(120, TimeUnit.SECONDS) || process.exitValue() != 0) {
                     throw new IOException("Codex could not complete the turn");

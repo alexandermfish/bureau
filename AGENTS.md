@@ -1,5 +1,7 @@
 # Bureau — current project scope
 
+Whenever referring to a ticket in conversation, notes, code reviews or the UI, lead with a descriptive title that explains the work. An ID may follow in parentheses. Never use a bare ID or ID range as shorthand.
+
 Use Java for backend code and tests. Avoid Python throughout this project, including one-off editing and verification scripts. Prefer direct patches for edits.
 
 **Turn repeatable skills into API endpoints.** Every skill Bureau converts to code must have its own typed, authenticated, versioned Bureau API endpoint. Implement it with a tested function, script or existing tool. Route recognised requests directly to the endpoint before model selection. Supported cases must use zero model tokens for routing, execution and verification. Enforce workspace permissions and make the result visible. See [the workspace directive](docs/workspace.md#turn-repeatable-skills-into-api-endpoints).

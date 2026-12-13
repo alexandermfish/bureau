@@ -12,6 +12,31 @@ class ChatTest {
     @TempDir Path directory;
 
     @Test
+    void summariesArePrivateAndOrderedByLastTurnAfterRestart() throws Exception {
+        Path file = directory.resolve("summaries.db");
+        var chats = new ConversationRepository(Database.open(file));
+        String hidden = chats.create("Someone else");
+        String older = chats.create("Alex");
+        chats.append(older, 0, "Plan\n  Monday", "OK");
+        String newer = chats.create("Alex");
+        chats.append(newer, 0, "Plan Tuesday", "OK");
+        String empty = chats.create("Alex");
+        chats.append(older, 2, "Follow up", "OK");
+        try (var server = new TestServer(file, "secret", history -> fail("Unexpected model call"))) {
+            var client = new Cli(server.port(), "secret");
+            String list = client.query("recent");
+            assertTrue(list.lines().findFirst().orElseThrow().contains(older));
+            assertTrue(list.contains("Plan Monday"));
+            assertTrue(list.contains("Plan Tuesday"));
+            assertTrue(list.contains("New conversation"));
+            assertFalse(list.contains(hidden));
+            assertEquals(List.of(empty, newer, older), client.query("chats").lines().toList());
+            assertTrue(client.query("history", older).contains("Follow up"));
+            assertThrows(IOException.class, () -> new Cli(server.port(), "wrong").query("recent"));
+        }
+    }
+
+    @Test
     void logInAndResumeAfterRestart() throws Exception {
         Path file = directory.resolve("chat.db");
         var server = new TestServer(file, "secret", history -> "Remembered");
@@ -29,9 +54,9 @@ class ChatTest {
             server.close();
         }
 
-        var reopened = new TestServer(file, "secret", history -> {
-            assertEquals(List.of(new Message("user", "Remember green"),
-                new Message("assistant", "Remembered"), new Message("user", "Which colour?")), history);
+        var reopened = new TestServer(file, "secret", input -> {
+            assertArrayEquals(CodexChat.input(List.of(new Message("user", "Remember green"),
+                new Message("assistant", "Remembered"), new Message("user", "Which colour?"))), input);
             return "green";
         });
         try {

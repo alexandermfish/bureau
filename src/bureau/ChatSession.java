@@ -25,7 +25,7 @@ final class ChatSession {
             if (line.isBlank()) continue;
             try {
                 if (line.equals("/list")) {
-                    System.out.println(client.query("chats"));
+                    System.out.println(client.query("recent"));
                 } else if (line.startsWith("/open ")) {
                     String selected = line.substring(6).strip();
                     System.out.println(client.query("history", selected));
