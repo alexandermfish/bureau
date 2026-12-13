@@ -16,18 +16,3 @@ services:
       - ./data:/data
       - ${BUREAU_CONFIG:?}/bureau.token:/run/bureau/bureau.token:ro
     command: ["java", "--enable-native-access=ALL-UNNAMED", "-cp", "/app/classes:/app/lib/*", "bureau.Server", "--spring.config.import=configtree:/run/bureau/", "--bureau.db=/data/bureau.db"]
-  cli:
-    image: node:24-bookworm
-    profiles: [terminal]
-    user: "${BUREAU_UID:?}:${BUREAU_GID:?}"
-    network_mode: service:api
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
-    read_only: true
-    mem_limit: 192m
-    environment:
-      HOME: /home/node
-    volumes:
-      - ./cli.ts:/app/cli.ts:ro
-      - ${BUREAU_CONFIG:?}/bureau.token:/home/node/.config/bureau/bureau.token:ro
-    command: ["node", "/app/cli.ts"]

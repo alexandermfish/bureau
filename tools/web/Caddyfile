@@ -12,13 +12,7 @@ bureau.alexander.fish {
 	}
 	@read {
 		method GET
-		path /cli/api/activity
-	}
-	@write {
-		method POST
-		header Origin https://bureau.alexander.fish
-		header Content-Type application/json*
-		path_regexp operations ^/cli/api/(chats(/[0-9a-f-]{36})?)$
+		path /cli/api/me
 	}
 	@post method POST
 	route {
@@ -46,16 +40,7 @@ bureau.alexander.fish {
 			file_server
 		}
 		handle @read {
-			rewrite * /api/v1/activity
-			reverse_proxy 127.0.0.1:8765 {
-				import /etc/caddy/bureau/api.conf
-			}
-		}
-		handle @write {
-			request_body {
-				max_size 1MB
-			}
-			rewrite * /api/v1/{re.operations.1}
+			rewrite * /api/v1/me
 			reverse_proxy 127.0.0.1:8765 {
 				import /etc/caddy/bureau/api.conf
 			}

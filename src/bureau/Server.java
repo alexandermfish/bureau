@@ -1,16 +1,14 @@
 package bureau;
 
-import java.io.IOException;
-import java.nio.file.Path;
 import java.security.MessageDigest;
-import java.sql.SQLException;
+import java.security.Principal;
 import java.util.List;
 import java.util.Map;
-import org.jooq.DSLContext;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.context.annotation.Bean;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -21,20 +19,15 @@ import org.springframework.security.web.SecurityFilterChain;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 @SpringBootApplication
+@RestController
 public class Server {
     public static void main(String[] args) {
         SpringApplication.run(Server.class, args);
     }
 
-    @Bean
-    DSLContext database(@Value("${bureau.db:.bureau/bureau.db}") Path database) throws SQLException, IOException {
-        return Database.open(database);
-    }
-
-    @Bean
-    @ConditionalOnMissingBean(ChatModel.class)
-    ChatModel chatModel() {
-        return new CodexChat();
+    @GetMapping("/api/v1/me")
+    String identity(Principal user) {
+        return user.getName();
     }
 
     @Bean

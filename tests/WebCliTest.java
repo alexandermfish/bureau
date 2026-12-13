@@ -20,10 +20,10 @@ class WebCliTest {
 
     @Test
     void onlyWhoamiIsAvailable(@TempDir Path dir) throws Exception {
-        try (var api = new TestServer(dir.resolve("lab.db"), "test", input -> fail())) {
+        try (var api = new TestServer(dir.resolve("lab.db"), "test")) {
             assertEquals(List.of("GET /api/v1/me"), api.apiRoutes());
-            assertEquals("Alex", new Cli(api.port(), "test").query("whoami"));
-            assertThrows(java.io.IOException.class, () -> new Cli(api.port(), "wrong").query("whoami"));
+            assertEquals("Alex", Cli.whoami(api.port(), "test"));
+            assertThrows(java.io.IOException.class, () -> Cli.whoami(api.port(), "wrong"));
             assertFalse(Files.exists(dir.resolve("lab.db")));
         }
     }
@@ -44,12 +44,12 @@ class WebCliTest {
         int next = page.indexOf("Possible next steps");
         assertTrue(current >= 0 && next > current);
         var guide = page.substring(current, next);
-        var tips = Pattern.compile("<button[^>]*>[^<]+<code>[^<]+</code></button>\\s*<span>[^<]+</span>")
+        var tips = Pattern.compile("<button[^>]*>[^<]+<code>[^<]+</code></button>\\s*<span[^>]*>[^<]+</span>")
             .matcher(guide).results().count();
         var endpoints = Pattern.compile("<code>([A-Z]+ /api/v1/[^<]+)</code>")
             .matcher(guide).results().map(match -> match.group(1)).sorted().toList();
         assertEquals(endpoints.size(), tips, "Each endpoint needs a keyboard-accessible example");
-        try (var server = new TestServer(dir.resolve("features.db"), "test", input -> fail())) {
+        try (var server = new TestServer(dir.resolve("features.db"), "test")) {
             assertFalse(endpoints.isEmpty());
             assertEquals(server.apiRoutes(), endpoints);
         }
@@ -75,8 +75,7 @@ class WebCliTest {
         }
         cookies = dir.resolve("cookies");
         Files.writeString(dir.resolve("login.conf"), "Alex " + BCrypt.hashpw("test", BCrypt.gensalt(4)));
-        try (var api = new TestServer(dir.resolve("web.db"), "test-only-token",
-                input -> new ModelReply("fake answer", null, null, null))) {
+        try (var api = new TestServer(dir.resolve("web.db"), "test-only-token")) {
             String config = Files.readString(Path.of("tools/web/Caddyfile"))
                 .replace("bureau.alexander.fish {", url + " {")
                 .replace("/srv/bureau", Path.of("tools/web/public").toAbsolutePath().toString())
@@ -91,7 +90,7 @@ class WebCliTest {
                 check("/cli", 303, "--retry", "3", "--retry-connrefused");
                 assertTrue(check("/cli/login", 200).contains("type=\"password\""));
                 assertTrue(check("/cli/login.js", 200).contains("tools/web/set-password"));
-                check("/cli/api/activity", 401);
+                check("/cli/api/me", 401);
                 String origin = "Origin: https://bureau.alexander.fish";
                 check("/cli/session", 403, "-d", "password=test");
                 check("/cli/session", 401, "-H", origin, "-d", "password=wrong");
@@ -99,18 +98,15 @@ class WebCliTest {
                 assertTrue(Files.readString(cookies).contains("#HttpOnly_"));
                 assertTrue(check("/cli", 200).contains("Bureau"));
                 check("/api/v1/activity", 404);
-                check("/cli/api/activity", 200);
+                assertEquals("Alex", check("/cli/api/me", 200));
+                check("/cli/api/activity", 404);
                 check("/cli/demo.json", 404);
                 check("/cli/api/planning/allocate", 403, "--json", "{}", "-H", origin);
                 check("/cli/api/chats", 403, "--json", "{}");
                 check("/cli/api/chats", 403, "--json", "{}", "-H", "Origin: https://other.invalid");
-                String id = check("/cli/api/chats", 200, "--json", "{}",
-                    "-H", "Origin: https://bureau.alexander.fish");
-                assertEquals("fake answer", check("/cli/api/chats/" + id, 200,
-                    "--json", "{\"content\":\"hello\"}", "-H", "Origin: https://bureau.alexander.fish"));
-                check("/cli/api/chats/" + id, 404);
+                check("/cli/api/chats", 403, "--json", "{}", "-H", origin);
                 check("/cli/logout", 204, "-H", origin, "-d", "");
-                check("/cli/api/activity", 401);
+                check("/cli/api/me", 401);
                 check("/cli/session", 401, "-H", origin, "-d", "password=wrong");
                 check("/cli/session", 401, "-H", origin, "-d", "password=wrong");
                 check("/cli/session", 429, "-H", origin, "-d", "password=wrong");

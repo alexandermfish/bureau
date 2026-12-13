@@ -19,48 +19,28 @@ get('logout').onclick = async () => {
   print('Could not sign out. Try again.', 'error')
 }
 window.onpageshow = event => { if (event.persisted) location.reload() }
-const help = [
-  'c message   Chat (requires provider)',
-  'n           Start a fresh chat',
-  'i           Inspect last request',
-  'clear       Clear this display'
-].join('\n')
-let chat, last
+const log = get('log')
+get('example').onclick = () => {
+  if (!line.value.trim()) line.value = 'whoami'
+  if (!line.disabled) line.focus({preventScroll: true})
+}
 function print(text, kind = '') {
   const row = document.createElement('pre')
   row.className = kind
   row.textContent = text
-  const log = get('log')
   log.append(row)
   if (log.children.length > 80) log.firstChild.remove()
   log.scrollTop = log.scrollHeight
 }
-async function request(path, body) {
-  const method = body ? 'POST' : 'GET'
-  const response = await fetch('/cli/api/' + path, {
-    method, redirect: 'error', signal: AbortSignal.timeout(body ? 135000 : 10000),
-    headers: body ? {'Content-Type':'application/json'} : {},
-    body: body && JSON.stringify(body)
-  })
-  if (response.status === 401) location.replace('/cli/login')
-  const text = await response.text()
-  const summary = method + ' /cli/api/' + path + ' · HTTP ' + response.status + '\n' + text
-  last = summary
-  if (!response.ok) throw Error('HTTP ' + response.status + ' · use i to inspect')
-  return text
-}
+const help = 'whoami   Show my signed-in name\nclear    Clear this display'
 async function run(command) {
-  const key = command.split(/\s/)[0]
-  const arg = command.slice(key.length).trim()
-  if (key === 'clear') { get('log').replaceChildren(); last = undefined; return }
+  if (command === 'clear') return log.replaceChildren()
   print('› ' + command, 'prompt')
-  if (key === 'i') return print(last || 'No request yet')
-  if (key === 'n') { chat = undefined; return print('Next message starts a new conversation.') }
-  if (key === 'c' && arg) {
-    chat ||= await request('chats', {})
-    return print(await request('chats/' + encodeURIComponent(chat), {content:arg}))
-  }
-  print(help)
+  if (command !== 'whoami') return print(help)
+  const response = await fetch('/cli/api/me', {redirect:'error', signal:AbortSignal.timeout(5000)})
+  if (response.status === 401) return location.replace('/cli/login')
+  if (!response.ok) throw Error('HTTP ' + response.status)
+  print(await response.text())
 }
 line.onkeydown = event => {
   if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
