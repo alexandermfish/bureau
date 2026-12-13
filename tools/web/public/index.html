@@ -5,10 +5,40 @@
 <title>Bureau · Terminal</title>
 <link rel="stylesheet" href="/cli/style.css">
 <script src="/cli/app.js" defer></script>
-<main>
-<header><strong>Bureau <span>/ cli</span></strong><small id="status">Connecting…</small><button id="logout">Sign out</button></header>
-<section><h2>Activity</h2><div id="activity"></div></section>
+<main class="terminal">
+<header><strong>Bureau <span>/ cli</span></strong><button id="logout">Sign out</button></header>
+<div class="workspace">
+<div class="chat">
 <section><h2>Session</h2><div id="log" role="log"></div></section>
 <form><label for="line">›</label><textarea id="line" rows="2" autocomplete="off" spellcheck="false" placeholder="Type help for commands" required></textarea><button>Run ↵</button></form>
-<footer>Enter to run · Shift + Enter for a new line</footer>
+<footer>Enter to run · Shift + Enter for a new line
+<button id="guide-toggle" type="button" aria-controls="guide" aria-expanded="true">Hide guide</button></footer>
+</div>
+<aside id="guide" aria-label="Lab guide">
+  <details open>
+    <summary>Current features</summary>
+    <h3>In this terminal</h3>
+    <ol>
+      <li>Start a chat on first send<code>POST /api/v1/chats</code></li>
+      <li>Send a message · needs a provider<code>POST /api/v1/chats/{id}</code></li>
+    </ol>
+    <h3>Outside this terminal</h3>
+    <ol start="4">
+      <li>Check who is signed in<code>GET /api/v1/me</code></li>
+      <li>List IDs in creation order<code>GET /api/v1/chats</code></li>
+      <li>Find recent conversations<code>GET /api/v1/chats/recent</code></li>
+      <li>Read a transcript<code>GET /api/v1/chats/{id}</code></li>
+      <li>Review outcomes, timing and usage<code>GET /api/v1/chats/{id}/turns</code></li>
+    </ol>
+  </details>
+  <details open>
+    <summary>Possible next steps</summary>
+    <ol>
+      <li>Resume a chat after refresh.</li>
+      <li>Show provider availability.</li>
+      <li>Inspect usage beside each reply.</li>
+    </ol>
+  </details>
+</aside>
+</div>
 </main></html>

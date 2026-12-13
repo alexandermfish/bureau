@@ -1,6 +1,16 @@
 const get = id => document.getElementById(id)
 const line = get('line')
 const form = document.querySelector('form')
+const toggle = get('guide-toggle')
+if (toggle) {
+  toggle.onclick = () => {
+    const guide = get('guide')
+    guide.hidden = !guide.hidden
+    toggle.setAttribute('aria-expanded', String(!guide.hidden))
+    toggle.textContent = guide.hidden ? 'Show guide' : 'Hide guide'
+  }
+  if (matchMedia('(max-width: 940px)').matches) toggle.click()
+}
 get('logout').onclick = async () => {
   try {
     const response = await fetch('/cli/logout', {method:'POST', redirect:'error'})
@@ -10,13 +20,12 @@ get('logout').onclick = async () => {
 }
 window.onpageshow = event => { if (event.persisted) location.reload() }
 const help = [
-  'r           Refresh activity',
   'c message   Chat (requires provider)',
   'n           Start a fresh chat',
-  'i / p       Inspect last action / poll',
+  'i           Inspect last request',
   'clear       Clear this display'
 ].join('\n')
-let chat, last, poll, timer, pending
+let chat, last
 function print(text, kind = '') {
   const row = document.createElement('pre')
   row.className = kind
@@ -36,40 +45,16 @@ async function request(path, body) {
   if (response.status === 401) location.replace('/cli/login')
   const text = await response.text()
   const summary = method + ' /cli/api/' + path + ' · HTTP ' + response.status + '\n' + text
-  if (body) last = summary
-  else poll = summary
-  if (!response.ok) throw Error('HTTP ' + response.status + ' · use ' + (body ? 'i' : 'p') + ' to inspect')
+  last = summary
+  if (!response.ok) throw Error('HTTP ' + response.status + ' · use i to inspect')
   return text
-}
-function refresh() {
-  if (pending) return pending
-  clearTimeout(timer)
-  let delay = 5000
-  pending = request('activity').then(text => {
-    const rows = JSON.parse(text)
-    const running = rows.filter(row => row.state === 'running').length
-    get('status').textContent = running ? running + ' running' : 'Connected'
-    if (running) delay = 500
-    get('activity').textContent = rows.map(row =>
-      row.action.padEnd(14) + row.state.padEnd(11) + (row.elapsedMs + 'ms').padEnd(10) +
-      row.startedAt.slice(11,19) + '  ' + row.requestId.slice(0,8)
-    ).join('\n') || 'No requests yet'
-  }).catch(error => {
-    get('status').textContent = 'Offline'
-    get('activity').textContent = error.message
-  }).finally(() => {
-    pending = null
-    if (!document.hidden) timer = setTimeout(refresh, delay)
-  })
-  return pending
 }
 async function run(command) {
   const key = command.split(/\s/)[0]
   const arg = command.slice(key.length).trim()
-  if (key === 'clear') { get('log').replaceChildren(); last = poll = undefined; return }
+  if (key === 'clear') { get('log').replaceChildren(); last = undefined; return }
   print('› ' + command, 'prompt')
-  if (key === 'r') return refresh()
-  if (key === 'i' || key === 'p') return print((key === 'i' ? last : poll) || 'No request yet')
+  if (key === 'i') return print(last || 'No request yet')
   if (key === 'n') { chat = undefined; return print('Next message starts a new conversation.') }
   if (key === 'c' && arg) {
     chat ||= await request('chats', {})
@@ -89,18 +74,12 @@ form.onsubmit = async event => {
   const command = line.value.trim()
   line.value = ''
   line.disabled = form.querySelector('button').disabled = true
-  const check = setTimeout(refresh, 500)
   try { await run(command) }
   catch (error) { print(error.message, 'error') }
   finally {
-    clearTimeout(check)
     line.disabled = form.querySelector('button').disabled = false
     line.focus()
-    await pending
-    refresh()
   }
 }
-document.onvisibilitychange = () => document.hidden ? clearTimeout(timer) : refresh()
 print(help)
 line.focus()
-refresh()

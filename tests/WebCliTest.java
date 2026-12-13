@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.net.ServerSocket;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -16,6 +17,43 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 class WebCliTest {
     private String url;
     private Path cookies;
+
+    @Test
+    void onlyWhoamiIsAvailable(@TempDir Path dir) throws Exception {
+        try (var api = new TestServer(dir.resolve("lab.db"), "test", input -> fail())) {
+            assertEquals(List.of("GET /api/v1/me"), api.apiRoutes());
+            assertEquals("Alex", new Cli(api.port(), "test").query("whoami"));
+            assertThrows(java.io.IOException.class, () -> new Cli(api.port(), "wrong").query("whoami"));
+            assertFalse(Files.exists(dir.resolve("lab.db")));
+        }
+    }
+
+    @Test
+    void terminalDoesNotPollActivity() throws Exception {
+        var script = Files.readString(Path.of("tools/web/public/app.js"));
+        assertFalse(script.contains("request('activity')"));
+        assertFalse(script.contains("setTimeout(refresh"));
+        assertFalse(script.contains("setInterval("));
+    }
+
+    @Test
+    void sidebarListsCurrentRoutesSeparatelyFromIdeas(@TempDir Path dir) throws Exception {
+        String page = Files.readString(Path.of("tools/web/public/index.html"));
+        assertTrue(page.contains("<aside"));
+        int current = page.indexOf("Current features");
+        int next = page.indexOf("Possible next steps");
+        assertTrue(current >= 0 && next > current);
+        var guide = page.substring(current, next);
+        var tips = Pattern.compile("<button[^>]*>[^<]+<code>[^<]+</code></button>\\s*<span>[^<]+</span>")
+            .matcher(guide).results().count();
+        var endpoints = Pattern.compile("<code>([A-Z]+ /api/v1/[^<]+)</code>")
+            .matcher(guide).results().map(match -> match.group(1)).sorted().toList();
+        assertEquals(endpoints.size(), tips, "Each endpoint needs a keyboard-accessible example");
+        try (var server = new TestServer(dir.resolve("features.db"), "test", input -> fail())) {
+            assertFalse(endpoints.isEmpty());
+            assertEquals(server.apiRoutes(), endpoints);
+        }
+    }
 
     @Test
     void blockedAttemptsDoNotExtendTheMinute(@TempDir Path dir) {
