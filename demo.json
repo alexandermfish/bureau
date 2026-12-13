@@ -1,0 +1,33 @@
+{
+  "observedOn": "2026-12-12",
+  "loop": {"id": "safe-import", "version": 1, "steps": ["Write", "Check"]},
+  "options": [
+    {"name": "A", "tools": ["sql"], "pricePence": 2, "failureRisk": 0.4, "recoveryPence": 30},
+    {"name": "B", "tools": ["sql"], "pricePence": 10, "failureRisk": 0.05, "recoveryPence": 30}
+  ],
+  "runs": [
+    {
+      "id": "retry", "ticket": "Prevent duplicate imports", "loopVersion": 1,
+      "suggestion": "accepted — run the import twice at Check",
+      "attempts": [
+        {"step": "Write", "state": "passed", "evidence": "A added a constraint"},
+        {"step": "Check", "state": "failed", "evidence": "duplicate row after replay"},
+        {"step": "Write", "state": "ready"}
+      ],
+      "skill": "SQL uniqueness", "rank": 2, "requiredRank": 2, "reviewDue": "2026-12-15",
+      "tool": "sql", "minimumSuccess": 0.6
+    },
+    {
+      "id": "due", "ticket": "Choose an import key", "loopVersion": 1,
+      "attempts": [{"step": "Write", "state": "ready"}],
+      "skill": "SQL uniqueness", "rank": 2, "requiredRank": 2, "reviewDue": "2026-12-12",
+      "tool": "sql", "minimumSuccess": 0.6
+    },
+    {
+      "id": "learning", "ticket": "Enforce unique aliases", "loopVersion": 1,
+      "attempts": [{"step": "Write", "state": "ready"}],
+      "skill": "SQL uniqueness", "rank": 1, "requiredRank": 2, "reviewDue": "2026-12-15",
+      "tool": "sql", "minimumSuccess": 0.6
+    }
+  ]
+}

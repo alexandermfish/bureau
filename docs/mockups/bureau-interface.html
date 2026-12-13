@@ -1,0 +1,73 @@
+<div id="bureau-demo">
+<style>
+#bureau-demo{color-scheme:light dark;--paper:light-dark(#f6f4ee,#171b1a);--ink:light-dark(#242a26,#e9eddf);--line:light-dark(#d4d7cb,#424a42);--quiet:light-dark(#566158,#b0bdaf);--green:light-dark(#164d39,#afe0ac);--warm:light-dark(#824b1b,#f0bb82);--panel:light-dark(#fffdf7,#202721);font:14px/1.5 system-ui;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#bureau-demo *{box-sizing:border-box} #bureau-demo [hidden]{display:none!important}
+#bureau-demo header,#bureau-demo nav,#bureau-demo .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#bureau-demo header{padding:14px 18px;border-bottom:1px solid var(--line);justify-content:space-between}
+#bureau-demo header strong,#bureau-demo h2{font-family:Georgia,serif} #bureau-demo header strong{font-size:24px;letter-spacing:-.6px}
+#bureau-demo nav{padding:9px 18px;border-bottom:1px solid var(--line)}
+#bureau-demo button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:7px 10px;font:inherit;cursor:pointer}
+#bureau-demo button[aria-pressed=true]{color:var(--paper);background:var(--ink)}
+#bureau-demo .body{padding:18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.85fr);gap:18px}
+#bureau-demo .box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-top:10px}
+#bureau-demo h2,#bureau-demo h3,#bureau-demo p{margin:0} #bureau-demo h2{font-size:24px} #bureau-demo h3{font-size:15px}
+#bureau-demo .label{color:var(--quiet);font:12px/1.5 ui-monospace,monospace}
+#bureau-demo .wait{color:var(--warm)} #bureau-demo .pass{color:var(--green)}
+#bureau-demo ol{padding-left:20px;margin:10px 0} #bureau-demo li{padding:5px 0}
+#bureau-demo details{margin-top:10px} #bureau-demo summary{cursor:pointer}
+#bureau-demo .actions{margin-top:10px}
+#bureau-demo .phone{max-width:380px;margin:auto;padding:18px}
+@media(max-width:620px){#bureau-demo .body{grid-template-columns:1fr}}
+</style>
+<header><strong>Bureau</strong><span class="label">Interface concept · sample data</span></header>
+<nav aria-label="Bureau views">
+<button type="button" data-view="desk" aria-pressed="true">Executive</button>
+<button type="button" data-view="learn" aria-pressed="false">Learner</button>
+<button type="button" data-view="phone" aria-pressed="false">Phone relay</button>
+</nav>
+<div class="body" data-panel="desk">
+<section>
+<p class="label">ATTENTION · ALL PROJECTS</p><h2>One decision needs you.</h2>
+<div class="box"><p class="label wait">NEEDS REVIEW · VICEROY</p><h3>Reject reuse of a pairing code</h3><p>The race check passed after one revision. Review the evidence before accepting.</p><p class="label">ThinkPad · draft revision a28c91 · 3 min to review</p></div>
+<div class="box"><p class="label pass">RUNNING · BUREAU</p><h3>Import a versioned project spec</h3><p class="label">Fixture checks · 2–4 min estimated</p></div>
+</section>
+<section>
+<p class="label">VICEROY · LOOP RUN 04</p><h2>Implement → Check → Revise</h2>
+<ol><li>Attempt 1 · Race check failed</li><li>Revised · Retry rule allowed one more attempt</li><li class="pass">Attempt 2 · Exactly one redemption succeeded</li><li class="wait">Waiting · Alex reviews the evidence</li></ol>
+<details><summary>Prepared context · 3 candidates</summary><p>Release spec § Pairing · requirement match</p><p>Redemption handler · symbol match, verify entry point</p><p>Pairing tests · existing fixture</p><p class="label">Candidate leads · no completion claims</p></details>
+<details><summary>Directives used · 1</summary><p>Rust review v2 · loaded for the review step only</p></details>
+</section>
+</div>
+<div class="body" data-panel="learn" hidden>
+<section><p class="label">ALEX · LEARNING RECORD</p><h2>Worth doing yourself</h2>
+<div class="box"><h3>DNS label matching</h3><p>Predict which hostname is covered by the policy. This is due before you delegate a domain-rule edit.</p><details><summary>Open the guide</summary><p>Compare whole labels from the right. Try an unfamiliar hostname before checking the result.</p></details></div></section>
+<section><p class="label">DELEGATION</p><h2>Due for review</h2><p class="box">Your previous demonstration unlocked domain-rule edits. A fresh demonstration renews it.</p></section>
+</div>
+<div class="phone" data-panel="phone" hidden>
+<p class="label pass" data-connection>WORK PROFILE · THINKPAD CONNECTED</p><h2>Review on your phone</h2>
+<div class="box" data-live><p class="label">LIVE FROM DESKTOP</p><h3>Pairing-code check passed</h3><p>Inspect the result before accepting. The company ticket stays on the ThinkPad.</p></div>
+<p class="box" data-offline hidden>Desktop unavailable. Live decisions resume when it reconnects.</p>
+<div class="actions"><button type="button" data-toggle aria-pressed="false">Simulate offline</button></div>
+</div>
+<script>
+(() => {
+  const root = document.getElementById("bureau-demo");
+  const tabs = [...root.querySelectorAll("[data-view]")];
+  const panels = [...root.querySelectorAll("[data-panel]")];
+  for (const tab of tabs) tab.addEventListener("click", () => {
+    for (const button of tabs) button.setAttribute("aria-pressed", String(button === tab));
+    for (const panel of panels) panel.hidden = panel.dataset.panel !== tab.dataset.view;
+  });
+  const toggle = root.querySelector("[data-toggle]");
+  toggle.addEventListener("click", () => {
+    const offline = toggle.getAttribute("aria-pressed") !== "true";
+    toggle.setAttribute("aria-pressed", String(offline));
+    toggle.textContent = offline ? "Simulate reconnect" : "Simulate offline";
+    root.querySelector("[data-live]").hidden = offline;
+    root.querySelector("[data-offline]").hidden = !offline;
+    root.querySelector("[data-connection]").textContent = offline
+      ? "WORK PROFILE · THINKPAD OFFLINE" : "WORK PROFILE · THINKPAD CONNECTED";
+  });
+})();
+</script>
+</div>
