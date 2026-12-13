@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bureau · Terminal</title>
+<link rel="stylesheet" href="/cli/style.css">
+<script src="/cli/app.js" defer></script>
+<main>
+<header><strong>Bureau <span>/ cli</span></strong><small id="status">Connecting…</small><button id="logout">Sign out</button></header>
+<section><h2>Activity</h2><div id="activity"></div></section>
+<section><h2>Session</h2><div id="log" role="log"></div></section>
+<form><label for="line">›</label><textarea id="line" rows="2" autocomplete="off" spellcheck="false" placeholder="Type help for commands" required></textarea><button>Run ↵</button></form>
+<footer>Enter to run · Shift + Enter for a new line</footer>
+</main></html>

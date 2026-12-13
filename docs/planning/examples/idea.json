@@ -1,0 +1,4 @@
+{
+  "idea": "Let me export a chat as Markdown.",
+  "context": "Bureau already checks ownership and reads messages in order. Reuse those checks. Export just the selected chat as a download. Empty chats should return an empty file. Leave the UI for later."
+}

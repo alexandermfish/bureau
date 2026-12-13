@@ -1,0 +1,6 @@
+{
+  "candidates": [
+    {"id": "economy", "capabilities": ["java"], "attemptPence": 2, "failureRisk": 0.10, "recoveryPence": 30},
+    {"id": "specialist", "capabilities": ["java", "access-control"], "attemptPence": 10, "failureRisk": 0.05, "recoveryPence": 30}
+  ]
+}

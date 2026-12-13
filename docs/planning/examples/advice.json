@@ -1,0 +1,18 @@
+{
+  "recommendations": [
+    {
+      "id": "render",
+      "title": "Render ordered messages as Markdown",
+      "selected": "economy",
+      "reason": "Both support Java. Expected cost is 5p versus 11.5p.",
+      "fallback": "specialist"
+    },
+    {
+      "id": "download",
+      "title": "Serve an owner-only conversation download",
+      "selected": "specialist",
+      "reason": "Only this candidate covers access control. Expected cost is 11.5p.",
+      "fallback": null
+    }
+  ]
+}

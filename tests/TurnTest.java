@@ -30,7 +30,7 @@ class TurnTest {
                 finish.await(10, TimeUnit.SECONDS);
                 throw new IOException("Offline");
             }
-            return "OK";
+            return new ModelReply("OK", null, null, null);
         };
         try (var server = new TestServer(directory.resolve("busy.db"), "secret", model);
              var worker = Executors.newSingleThreadExecutor()) {
@@ -62,7 +62,7 @@ class TurnTest {
         int limit = CodexChat.input(history).length;
         try (var server = new TestServer(directory.resolve("limit.db"), "secret", input -> {
             calls.incrementAndGet();
-            return "OK";
+            return new ModelReply("OK", null, null, null);
         }, limit)) {
             var cli = new Cli(server.port(), "secret");
             String id = cli.query("new");

@@ -4,7 +4,7 @@ MAVEN := .bureau/apache-maven-3.9.11/bin/mvn
 MVN := $(MAVEN) -q -Dmaven.repo.local=$(CURDIR)/.bureau/m2
 JAVA := java --enable-native-access=ALL-UNNAMED -cp "target/classes:$$(cat target/classpath)"
 
-.PHONY: build serve test import
+.PHONY: build serve test
 build: $(MAVEN)
 	$(MVN) process-classes
 
@@ -16,9 +16,6 @@ $(MAVEN):
 
 serve: build
 	$(JAVA) bureau.Server "--bureau.db=$(DB)"
-
-import: build
-	$(JAVA) bureau.RunStore "$(DB)" "$(FILE)"
 
 test: $(MAVEN)
 	$(MVN) test

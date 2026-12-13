@@ -1,0 +1,32 @@
+{
+  "outcome": "Download one owned conversation as Markdown, including an empty conversation.",
+  "approach": "Reuse the existing owner check and ordered message query. Add a formatter and a download route.",
+  "questions": [],
+  "tickets": [
+    {
+      "title": "Render ordered messages as Markdown",
+      "id": "render",
+      "deliverable": "Convert the existing ordered message list to Markdown with speaker headings.",
+      "check": "Two messages retain speaker labels and order. An empty list returns zero bytes.",
+      "dependsOn": [],
+      "capabilities": [
+        "java"
+      ],
+      "reason": "The formatter can be tested entirely in memory."
+    },
+    {
+      "title": "Serve an owner-only conversation download",
+      "id": "download",
+      "deliverable": "Use the existing ownership check and ordered query, then return the formatter output as a Markdown attachment.",
+      "check": "The owner receives the selected chat. Another account receives 404 and no content.",
+      "dependsOn": [
+        "render"
+      ],
+      "capabilities": [
+        "java",
+        "access-control"
+      ],
+      "reason": "The HTTP route needs the formatter and a separate cross-account check."
+    }
+  ]
+}

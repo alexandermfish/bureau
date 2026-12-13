@@ -1,5 +1,19 @@
 # 3 · Workspace and model selection
 
+## Chat — think it through
+
+Give Chat its own place on phone and desktop. Open directly into conversation, with no project or task required. Use it for everyday questions, exploring ideas and talking through work. A conversation can end with a decision or simply a better question.
+
+For technical topics, answer the question in plain language first. Treat tentative ideas as invitations to discuss. Offer a small example when it helps, and provide code directly when asked. Avoid turning every exchange into a plan or a request for permission.
+
+| What Alex says | What Chat does |
+| --- | --- |
+| “Maybe we should cache the allowance?” | Explain when a cached reading could mislead us and how long it might stay useful. |
+| “Show me what that would look like in Java.” | Show a focused snippet in the conversation. |
+| “Implement that in Bureau.” | Offer **Move to work** with the proposed change, target project and relevant context ready to review. |
+
+Keep the conversation available after handoff. Let Alex choose which context goes with the request. Only an explicit handoff enables project work under the workspace’s permissions. Chat itself cannot edit files, run commands or dispatch a loop. Enforce that boundary in the backend.
+
 ## From the phone
 
 After login, show the active workspace, machine availability, work waiting for Alex and recently active conversations. Each pending item should say what happened, what decision is needed and what the next action will do. Let Alex inspect evidence, respond, take over or defer, then see the resulting state. Preserve context across phone and desktop within the same workspace.
@@ -45,6 +59,8 @@ Proposed measures include independent passes out of attempts, assisted completio
 4. Once progress tracking exists, complete one task independently and delegate another. Both count toward completed work. Only the independent demonstration can affect rank.
 
 ## Available models
+
+See [Know how much Codex allowance remains](codex-allowance.md) for the proposed account-level measurement alongside individual turn records.
 
 Start with the options Alex can legitimately access through the existing ChatGPT account. Verify the supported integration and included usage before connecting it. Bureau login and provider authorisation are separate decisions. Show unsupported capabilities as unavailable. Paid API use needs separate approval.
 

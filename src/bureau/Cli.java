@@ -7,7 +7,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
-import java.util.HashMap;
 import java.util.Arrays;
 import java.util.stream.Collectors;
 
@@ -50,10 +49,7 @@ public class Cli {
                 case "recent" -> Arrays.stream(json.fromJson(request("/api/v1/chats/recent", null), ChatSummary[].class))
                     .map(chat -> chat.label() + "  " + chat.id())
                     .collect(Collectors.joining("\n"));
-                case "chats", "runs" -> {
-                    String path = args[0].equals("runs") ? Server.RUNS : "/api/v1/chats";
-                    yield String.join("\n", json.fromJson(request(path, null), String[].class));
-                }
+                case "chats" -> String.join("\n", json.fromJson(request("/api/v1/chats", null), String[].class));
                 default -> throw usage();
             };
         }
@@ -66,14 +62,11 @@ public class Cli {
             return Arrays.stream(json.fromJson(request(chat, null), Message[].class))
                 .map(message -> message.role() + ": " + message.content()).collect(Collectors.joining("\n"));
         }
-        if (args.length == 2 && args[0].equals("run")) {
-            return render(json.fromJson(request(Server.RUNS + "/" + args[1], null), Server.Report.class));
-        }
         throw usage();
     }
 
     private IllegalArgumentException usage() {
-        return new IllegalArgumentException("Usage: bureau login | whoami | new | chats | recent | history ID | say ID TEXT | runs | run ID");
+        return new IllegalArgumentException("Usage: bureau login | whoami | new | chats | recent | history ID | say ID TEXT");
     }
 
     private String request(String path, String body) throws IOException, InterruptedException {
@@ -93,36 +86,5 @@ public class Cli {
             throw new IOException("HTTP " + response.statusCode());
         }
         return response.body();
-    }
-
-    private static String render(Server.Report report) {
-        var run = report.run();
-        var lines = new StringBuilder("Recorded " + report.observedOn() + " · " + report.loop().id() + " v" + run.loopVersion());
-        lines.append("\n").append(run.ticket());
-        if (run.suggestion() != null) {
-            lines.append("\nSuggestion: ").append(run.suggestion());
-        }
-        var counts = new HashMap<String, Integer>();
-        for (var attempt : run.attempts()) {
-            int number = counts.merge(attempt.step(), 1, Integer::sum);
-            lines.append(attempt.state().equals("ready") ? "\nCurrent: " : "\n  ");
-            lines.append(attempt.step()).append(" #").append(number).append(" · ").append(attempt.state());
-            if (attempt.evidence() != null) {
-                lines.append(" — ").append(attempt.evidence());
-            }
-        }
-        var decision = report.decision();
-        lines.append("\n");
-        if (decision.model() != null) {
-            lines.append("Recommend ").append(decision.model()).append(" — ");
-        }
-        lines.append(decision.reason());
-        for (var candidate : decision.candidates()) {
-            lines.append("\n  ").append(candidate.name()).append(" · ").append(candidate.reason());
-            if (candidate.expectedPence() != null) {
-                lines.append(" = ").append(candidate.expectedPence().stripTrailingZeros().toPlainString()).append("p");
-            }
-        }
-        return lines.toString();
     }
 }

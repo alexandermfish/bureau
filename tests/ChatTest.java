@@ -12,16 +12,38 @@ class ChatTest {
     @TempDir Path directory;
 
     @Test
+    void chatWorksWithoutTheDemoRecorder() throws Exception {
+        Path file = directory.resolve("lab.db");
+        try (var server = new TestServer(file, "test", input -> fail("Unexpected model call"))) {
+            var cli = new Cli(server.port(), "test");
+            assertEquals(cli.query("new"), cli.query("chats"));
+            var curl = new ProcessBuilder("curl", "-q", "-sS", "--max-time", "5", "-o", "/dev/null",
+                "-w", "%{http_code}", "-H", "Authorization: Bearer test",
+                "http://127.0.0.1:" + server.port() + "/api/v1/projects/demo/runs").start();
+            assertEquals(0, curl.waitFor());
+            assertEquals("404", curl.inputReader().readLine());
+            assertThrows(IllegalArgumentException.class, () -> cli.query("runs"));
+        }
+        assertTrue(Database.open(file).fetch("""
+            select name from sqlite_master where type = 'table' and name in ('loop_version', 'run')
+            """).isEmpty());
+    }
+
+    private void append(ConversationRepository chats, String id, int position, String prompt, String text) {
+        chats.record(id, position, prompt, new ModelReply(text, null, null, null), java.time.Instant.now(), 0);
+    }
+
+    @Test
     void summariesArePrivateAndOrderedByLastTurnAfterRestart() throws Exception {
         Path file = directory.resolve("summaries.db");
         var chats = new ConversationRepository(Database.open(file));
         String hidden = chats.create("Someone else");
         String older = chats.create("Alex");
-        chats.append(older, 0, "Plan\n  Monday", "OK");
+        append(chats, older, 0, "Plan\n  Monday", "OK");
         String newer = chats.create("Alex");
-        chats.append(newer, 0, "Plan Tuesday", "OK");
+        append(chats, newer, 0, "Plan Tuesday", "OK");
         String empty = chats.create("Alex");
-        chats.append(older, 2, "Follow up", "OK");
+        append(chats, older, 2, "Follow up", "OK");
         try (var server = new TestServer(file, "secret", history -> fail("Unexpected model call"))) {
             var client = new Cli(server.port(), "secret");
             String list = client.query("recent");
@@ -39,7 +61,7 @@ class ChatTest {
     @Test
     void logInAndResumeAfterRestart() throws Exception {
         Path file = directory.resolve("chat.db");
-        var server = new TestServer(file, "secret", history -> "Remembered");
+        var server = new TestServer(file, "secret", history -> new ModelReply("Remembered", null, null, null));
         String id;
         try {
             int port = server.port();
@@ -57,7 +79,7 @@ class ChatTest {
         var reopened = new TestServer(file, "secret", input -> {
             assertArrayEquals(CodexChat.input(List.of(new Message("user", "Remember green"),
                 new Message("assistant", "Remembered"), new Message("user", "Which colour?"))), input);
-            return "green";
+            return new ModelReply("green", null, null, null);
         });
         try {
             var client = new Cli(reopened.port(), "secret");
@@ -74,9 +96,9 @@ class ChatTest {
     void staleReplyCannotReplaceACompletedTurn() throws Exception {
         var chats = new ConversationRepository(Database.open(directory.resolve("race.db")));
         String id = chats.create("Alex");
-        chats.append(id, 0, "first", "saved");
+        append(chats, id, 0, "first", "saved");
         assertThrows(org.jooq.exception.IntegrityConstraintViolationException.class,
-            () -> chats.append(id, 0, "late", "stale"));
+            () -> append(chats, id, 0, "late", "stale"));
         assertEquals(List.of(new Message("user", "first"), new Message("assistant", "saved")),
             chats.history(id));
         assertFalse(chats.owns("another account", id));

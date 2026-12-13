@@ -1,4 +1,6 @@
-# Phase 1 · Everyday chat
+# Earlier tickets · Everyday chat and observability
+
+See [Bureau](bureau.md) for the current CLI lab. These checks describe the chat foundation.
 
 Start each ticket with a failing behaviour test. Keep the smallest readable implementation that passes it. Review names, responsibilities, failure paths and the resulting CLI output. Remove speculative layers and duplicated policy before closing the ticket.
 
@@ -22,18 +24,10 @@ Document and verify the existing loopback endpoints with curl. Return actionable
 
 **Pass when** an authenticated caller can create, send, list recent threads, restart, retrieve and continue the same thread. Verify 401 without credentials, 409 during a turn and 413 over the size limit.
 
-## Earlier work · Loop prototype
+## Turn observability
 
-| Ticket | Deliverable | Acceptance |
-| --- | --- | --- |
-| B01 | Inspect a recorded loop via HTTP and CLI | List runs, open a retry, recover the accepted suggestion, failed evidence and current step. Reject bad credentials and unknown IDs. |
-| B02 | Explain a human handoff | At the review boundary or below rank, suggest a learner attempt before pricing models. Show the skill and reason. |
-| B03 | Compare eligible options | Change failure risk and see the recommendation switch. Exclude missing capabilities and hold when none qualify. |
-| B04 | Store immutable recordings in SQLite | Reopen a database without its source JSON. Recover the ticket, pinned steps, attempts and decision. Reimport once without duplicates and reject conflicting batches atomically. |
+### Know what happened on every turn (B10)
 
-Use synthetic inputs and a fixed observation date. These tickets cover read-only inspection and recommendations. Dispatch, scheduling reviews and recording new attempts require later tickets.
+Record the reported model, start time, elapsed provider time, available token usage, outcome and safe error for each finished provider attempt. Expose the ordered history at authenticated `GET /api/v1/chats/{id}/turns`.
 
-## Workspace milestone
-
-- **B05 — Local login.** Start Spring Boot on loopback. Accept the configured bearer token as Alex, reject invalid tokens and preserve authenticated access to prior recordings.
-- **B06 — Persistent chat.** Send a message through the signed-in Codex CLI, restart and continue by conversation ID. Save each completed turn atomically. A failed or stale response must leave the previous transcript intact.
+**Acceptance:** after restart, the owner can inspect successes and failures. Successful turns link to saved message pairs. Failures leave the transcript intact. Unknown usage stays null. Never return prompts, replies or raw provider diagnostics from this endpoint.

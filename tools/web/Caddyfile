@@ -1,0 +1,66 @@
+bureau.alexander.fish {
+	header {
+		Cache-Control "no-store"
+		Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+	}
+	@terminal path /cli /cli/*
+	@assets {
+		method GET HEAD
+		path /cli /cli/ /cli/app.js /cli/style.css
+	}
+	@read {
+		method GET
+		path /cli/api/activity
+	}
+	@write {
+		method POST
+		header Origin https://bureau.alexander.fish
+		header Content-Type application/json*
+		path_regexp operations ^/cli/api/(chats(/[0-9a-f-]{36})?)$
+	}
+	@post method POST
+	route {
+		@signin path /cli/login /cli/login.js /cli/style.css
+		handle @signin {
+			root * /srv/bureau
+			uri strip_prefix /cli
+			rewrite /cli/login /cli/login.html
+			file_server
+		}
+		@session path /cli/session /cli/logout
+		handle @session {
+			request_body {
+				max_size 4KB
+			}
+			reverse_proxy 127.0.0.1:8765
+		}
+		forward_auth @terminal 127.0.0.1:8765 {
+			uri /cli/verify
+		}
+		handle @assets {
+			root * /srv/bureau
+			uri strip_prefix /cli
+			rewrite / /index.html
+			file_server
+		}
+		handle @read {
+			rewrite * /api/v1/activity
+			reverse_proxy 127.0.0.1:8765 {
+				import /etc/caddy/bureau/api.conf
+			}
+		}
+		handle @write {
+			request_body {
+				max_size 1MB
+			}
+			rewrite * /api/v1/{re.operations.1}
+			reverse_proxy 127.0.0.1:8765 {
+				import /etc/caddy/bureau/api.conf
+			}
+		}
+		respond @post 403
+		respond 404
+	}
+}

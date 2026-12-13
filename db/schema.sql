@@ -23,20 +23,17 @@ CREATE TABLE IF NOT EXISTS message (
     PRIMARY KEY (conversation_id, position)
 );
 
-CREATE TABLE IF NOT EXISTS loop_version (
-    id TEXT NOT NULL,
-    version INTEGER NOT NULL CHECK (version > 0),
-    definition TEXT NOT NULL,
-    PRIMARY KEY (id, version)
+CREATE TABLE IF NOT EXISTS chat_turn (
+    id INTEGER PRIMARY KEY,
+    conversation_id TEXT NOT NULL REFERENCES conversation(id),
+    message_position INTEGER,
+    started_at TEXT NOT NULL,
+    duration_ms BIGINT NOT NULL CHECK (duration_ms >= 0),
+    model TEXT,
+    uncached_input_and_output_tokens BIGINT CHECK (uncached_input_and_output_tokens >= 0),
+    error TEXT,
+    CHECK ((error IS NULL) = (message_position IS NOT NULL)),
+    FOREIGN KEY (conversation_id, message_position) REFERENCES message(conversation_id, position)
 );
 
-CREATE TABLE IF NOT EXISTS run (
-    id TEXT PRIMARY KEY NOT NULL,
-    loop_id TEXT NOT NULL,
-    version INTEGER NOT NULL,
-    observed_on TEXT NOT NULL,
-    recording TEXT NOT NULL,
-    options TEXT NOT NULL,
-    decision TEXT NOT NULL,
-    FOREIGN KEY (loop_id, version) REFERENCES loop_version(id, version)
-);
+CREATE INDEX IF NOT EXISTS chat_turn_history ON chat_turn(conversation_id, id);

@@ -11,6 +11,8 @@ import static org.jooq.impl.DSL.coalesce;
 
 record Message(String role, String content) {}
 record ChatSummary(String id, String label, String lastActivity) {}
+record Turn(int id, Integer messagePosition, String startedAt, long durationMs, String model,
+            Long uncachedInputAndOutputTokens, String outcome, String error) {}
 
 @Repository
 class ConversationRepository {
@@ -67,20 +69,42 @@ class ConversationRepository {
             .fetch(row -> new Message(row.value1(), row.value2()));
     }
 
-    // The composite primary key rejects a second reply to the same history.
-    void append(String id, int position, String prompt, String reply) {
+    List<Turn> turns(String id) {
+        return db.selectFrom(CHAT_TURN)
+            .where(CHAT_TURN.CONVERSATION_ID.eq(id))
+            .orderBy(CHAT_TURN.ID)
+            .fetch(row -> new Turn(row.getId(), row.getMessagePosition(), row.getStartedAt(),
+                row.getDurationMs(), row.getModel(), row.getUncachedInputAndOutputTokens(),
+                row.getError() == null ? "completed" : "failed", row.getError()));
+    }
+
+    void record(String id, int position, String prompt, ModelReply reply, Instant started, long durationMs) {
         db.transaction(config -> {
             var tx = config.dsl();
-            tx.insertInto(MESSAGE, MESSAGE.CONVERSATION_ID, MESSAGE.POSITION, MESSAGE.ROLE, MESSAGE.CONTENT)
-                .values(id, position, "user", prompt)
-                .values(id, position + 1, "assistant", reply)
+            boolean completed = reply.error() == null;
+            if (completed) append(tx, id, position, prompt, reply.text());
+            tx.insertInto(CHAT_TURN)
+                .set(CHAT_TURN.CONVERSATION_ID, id)
+                .set(CHAT_TURN.MESSAGE_POSITION, completed ? position : null)
+                .set(CHAT_TURN.STARTED_AT, started.toString())
+                .set(CHAT_TURN.DURATION_MS, durationMs)
+                .set(CHAT_TURN.MODEL, reply.model())
+                .set(CHAT_TURN.UNCACHED_INPUT_AND_OUTPUT_TOKENS, reply.uncachedInputAndOutputTokens())
+                .set(CHAT_TURN.ERROR, reply.error())
                 .execute();
-            String now = Instant.now().toString();
-            tx.insertInto(CONVERSATION_ACTIVITY)
-                .set(CONVERSATION_ACTIVITY.CONVERSATION_ID, id)
-                .set(CONVERSATION_ACTIVITY.COMPLETED_AT, now)
-                .onConflict(CONVERSATION_ACTIVITY.CONVERSATION_ID).doUpdate()
-                .set(CONVERSATION_ACTIVITY.COMPLETED_AT, now).execute();
         });
+    }
+
+    private void append(DSLContext tx, String id, int position, String prompt, String reply) {
+        tx.insertInto(MESSAGE, MESSAGE.CONVERSATION_ID, MESSAGE.POSITION, MESSAGE.ROLE, MESSAGE.CONTENT)
+            .values(id, position, "user", prompt)
+            .values(id, position + 1, "assistant", reply)
+            .execute();
+        String now = Instant.now().toString();
+        tx.insertInto(CONVERSATION_ACTIVITY)
+            .set(CONVERSATION_ACTIVITY.CONVERSATION_ID, id)
+            .set(CONVERSATION_ACTIVITY.COMPLETED_AT, now)
+            .onConflict(CONVERSATION_ACTIVITY.CONVERSATION_ID).doUpdate()
+            .set(CONVERSATION_ACTIVITY.COMPLETED_AT, now).execute();
     }
 }

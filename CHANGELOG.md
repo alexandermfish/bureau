@@ -1,5 +1,75 @@
 # Bureau and VPS setup changelog
 
+## 13 December 2026 — Reduce the local lab to chat and observation
+
+Parked Allocator.java, AllocatorTest.java and tools/web/public/demo.json. Removed planning activity from Activity.java and ActivityFilter.java, planning commands from tools/cli.ts and tools/web/public/{app.js,index.html}, unused request mounts from tools/compose.yaml and planning access from tools/web/Caddyfile. Updated ActivityTest and WebCliTest. Existing chat API, authentication and storage are unchanged.
+
+Updated README.md, tools/README.md, docs/bureau.md, docs/devops.md and STATUS.md. Moved the historical section of AGENTS.md verbatim to docs/archive/vps-brief.md. The planning contract remains a historical reference.
+
+The retired POST returned 400 before cleanup and 404 afterwards. A clean Java 25 make test passed 17 tests with Node and local Caddy. No live model, database migration or deployment. For local recovery, extract the pre-core files.tar.gz backup under .bureau into a separate directory, compare changes and restore the planning sources, tests, demo and client changes together. Rebuild with an empty target directory.
+
+## 13 December 2026 — Simplify the local CLI lab
+
+Retired the recorded loop demo, including `make import`, `./bureau runs`, `./bureau run ID` and the demo runs API. Removed LoopRepository, Run, RunStore, Snapshot, their six tests in BureauTest and PersistenceTest, and the root demo.json. Trimmed Makefile, Server.java, Cli.java and db/schema.sql. New databases omit the recording tables. No tables are dropped.
+
+Removed the superseded docs/bureau-api.json, docs/bureau-schema.sql and docs/archive/bureau-backend.md. Updated README.md, docs/bureau.md, docs/tickets.md, docs/planning/allocator.md and STATUS.md. The browser sample in tools/web/public remains available.
+
+Added a regression check in tests/ChatTest.java. The demo route returned 200 before removal and 404 afterwards. Java 25 `make test` passed all 22 checks with Node 24 and local Caddy enabled. The Node allocation sample and activity poll returned 200 without a model. A synthetic old database retained its SHA-256 digest. No services deployed. To recover the prototype, consult revision `600ea5c` and rebuild from an empty target directory. Preserve newer chat and authentication changes when restoring shared files.
+
+## 13 December 2026 — DevOps ledger
+
+Added [the operations guide and decision history](docs/devops.md), linked it from README.md and STATUS.md, and added upkeep instructions to AGENTS.md. Based on local configuration and previous deployment checks. Documentation only. No live changes or new infrastructure verification.
+
+## 13 December 2026 — Simplify sign-in and limit retries
+
+Updated src/bureau/BrowserSession.java, tests/WebCliTest.java, tools/web/set-password, tools/web/public/login.js, tools/README.md and STATUS.md. Java 25 make test with Node and Caddy passed 27 tests including timeout expiry. Backed up the previous class, helper and script under ~/infrastructure/bureau/login-timeout/backup on ovh. Installed replacements in runtime/classes/bureau, tools/web and tools/web/public plus /srv/bureau/login.js. Restarted only api. Public script and class checksums match, /cli returned 303, memory 160 MiB. No live lockout induced. Roll back by restoring those three files including the public copy and restarting api.
+
+## 13 December 2026 — Bureau sign-in page
+
+- Added src/bureau/BrowserSession.java, tools/web/public/login.html and login.js. Updated db/application.properties, tests/WebCliTest.java, tools/web/Caddyfile, set-password, public/index.html, app.js, style.css, tools/README.md and STATUS.md. All 26 Java tests passed with Node and Caddy enabled.
+- Updated ~/infrastructure/bureau/runtime/classes and tools/web, /srv/bureau and /etc/caddy/bureau/site.conf. Restarted only Bureau, validated Caddy and reloaded. Docker stats showed 184 MiB of 768 MiB. HTTPS checks returned 303 then 200, session creation 204, activity 200, logout 204 and activity 401. Removed temporary login. Verified helper separately with mode 600. Personal passphrase pending.
+- Rollback requires restoring the previous site.conf, web files and application.properties from ~/infrastructure/bureau/session-release/backup, removing BrowserSession.class, restarting the API and validating and reloading Caddy. The old Basic Auth hash was random and needs resetting before use.
+
+## 13 December 2026 — Browser terminal with Basic Auth
+
+- Added tools/web/ (Caddyfile, compose.override.yaml, public assets, set-password) and tests/WebCliTest.java. Pinned Java in tools/compose.yaml and updated tools/README.md and STATUS.md. Java 25 make test with BUREAU_TEST_CADDY and BUREAU_TEST_NODE passed all 26 tests. Node syntax and Bash syntax checks passed.
+- Installed ~/infrastructure/bureau on ovh with runtime, data, Compose files, non-secret .env and tools/web. Generated ~/.config/bureau/bureau.token, installed /srv/bureau and /etc/caddy/bureau/{site,api,login}.conf, added a site import to /etc/caddy/Caddyfile. Validated Compose and Caddy, started bureau-api-1 and reloaded Caddy. API memory 172 MiB of 768 MiB. ss confirmed loopback only. Anonymous API 401, authenticated 200. HTTPS curl with temporary credentials returned 200 for terminal, assets, activity and sample allocation. External unauthenticated terminal 401, direct API 404. No live model calls.
+- Rollback by removing the Bureau import, validating and reloading Caddy, then running sudo docker compose down from ~/infrastructure/bureau. Compare against /etc/caddy/Caddyfile.pre-bureau-1797156670 before restoring to preserve later edits. Keep the database and secrets private. DNS remains user-managed.
+
+## 13 December 2026 — Terminal for endpoint testing
+
+- Added tools/cli.ts, tools/compose.yaml, tools/README.md and tests/LiteCliTest.java. Updated STATUS.md and CHANGELOG.md. Run `BUREAU_TEST_NODE="$(command -v node)" make test` with Java 25. All 25 tests passed. Local curl returned 401 without auth and 200 for authenticated allocation. The CLI uses Node’s built-in fetch for each HTTP request. The terminal integration test runs with an empty executable search directory. Idle polling runs every five seconds, active polling every half second.
+- Read-only SSH checks confirmed the expected host, 6.2 GiB available RAM and 43 GiB free disk. Open WebUI and Ollama remain on their existing loopback ports. No remote changes or resource impact from deployment. Compose remains unverified. Stop the local CLI with q. Proposed deployment limits and rollback are in tools/compose.yaml and tools/README.md.
+
+## 13 December 2026 — Independent Bureau handoffs
+
+- Replaced the three planning stages in docs/planning/ with Observer, Adviser and Allocator briefs and revised examples. Separated reasoning from execution in docs/bureau.md. Updated README.md, AGENTS.md, STATUS.md and docs/tickets.md. Documentation only.
+
+## 13 December 2026 — Reviewable planning
+
+- Refocused docs/bureau.md on three independent planning briefs under docs/planning/. Added a read-only HTTP contract and five JSON examples. Updated README.md, AGENTS.md, docs/tickets.md and STATUS.md to point new threads at the briefs. This is a documentation milestone.
+
+## 13 December 2026 — Chat interface
+
+- Defined conversational defaults, requested code examples and an explicit handoff to project work in docs/workspace.md. Linked the proposal from docs/bureau.md and STATUS.md.
+
+## 13 December 2026 — Codex allowance design
+
+- Added docs/codex-allowance.md and linked it from the workspace spec and status. Defined a zero-inference lookup and account-level sampling alongside turn history.
+
+## 13 December 2026 — Know what happened on every turn (B10)
+
+- Added chat_turn and its index in db/schema.sql. Updated ChatController, ConversationRepository and CodexChat. Added ModelReply and CodexSummary. Updated Java test doubles and added TurnHistoryTest. Documented the endpoint in README.md, STATUS.md and docs/tickets.md.
+- Java 25 make test passed 14 tests. Four simulated curl turns across restart produced four records and three message pairs. A copied older database returned its prior messages and an empty turn history. Both SQLite integrity and foreign-key checks passed.
+- One metadata row per finished attempt. No extra inference. To roll back, stop Bureau and restore the earlier Java sources, tests and schema together. The prior backend can ignore the added table and index.
+
+## 13 December 2026 — Local chat API
+
+- **Find the right conversation (B07).** Added conversation_activity in db/schema.sql and local labels in ConversationRepository, ChatController, Cli and ChatSession. ChatTest verifies privacy and ordering across restart.
+- **Prevent overlapping sends and limit prompt size (B08).** ChatController checks the exact bytes prepared by CodexChat and releases the per-chat guard after failures. TurnTest and TestServer exercise concurrent requests and multibyte input.
+- **Resume a conversation through the HTTP API (B09).** Documented curl commands and added error details. Updated AGENTS.md, README.md, STATUS.md and docs/tickets.md. No web page or remote service.
+- JAVA_HOME=/opt/rustrover/jbr make test passed 12 tests. Four fake turns across two server starts saved eight messages. Verified recent ordering with curl and the CLI. No paid inference. To revert, restore the earlier Java sources, schema and tests together. The extra activity table can remain in existing databases.
+
 ## 13 December 2026 — Reusable skills
 
 - Required a dedicated Bureau API endpoint for every skill converted to code in AGENTS.md and docs/workspace.md. Added a zero-model-call acceptance check and aligned docs/practice.md and STATUS.md.

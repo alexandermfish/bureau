@@ -17,17 +17,11 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.core.DefaultOAuth2AuthenticatedPrincipal;
 import org.springframework.security.oauth2.server.resource.introspection.BadOpaqueTokenException;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static org.springframework.http.HttpStatus.NOT_FOUND;
 
 @SpringBootApplication
 public class Server {
-    static final String RUNS = "/api/v1/projects/demo/runs";
-    record Report(String observedOn, Run run, Decision decision, Loop loop) {}
-
     public static void main(String[] args) {
         SpringApplication.run(Server.class, args);
     }
@@ -55,27 +49,5 @@ public class Server {
                 }
                 return new DefaultOAuth2AuthenticatedPrincipal("Alex", Map.of("sub", "Alex"), List.of());
             }))).build();
-    }
-}
-
-@RestController
-@RequestMapping(Server.RUNS)
-class RecordingController {
-    private final RunStore store;
-
-    RecordingController(DSLContext db) {
-        store = new RunStore(db);
-    }
-
-    @GetMapping
-    List<String> runs() {
-        return store.ids();
-    }
-
-    @GetMapping("/{id}")
-    Server.Report run(@PathVariable String id) {
-        var report = store.find(id);
-        if (report == null) throw new ResponseStatusException(NOT_FOUND);
-        return report;
     }
 }

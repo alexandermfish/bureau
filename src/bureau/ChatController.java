@@ -2,20 +2,19 @@ package bureau;
 
 import java.io.IOException;
 import java.security.Principal;
+import java.time.Instant;
+import java.util.concurrent.TimeUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import org.jooq.exception.IntegrityConstraintViolationException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import static org.springframework.http.HttpStatus.*;
-
-interface ChatModel {
-    String reply(byte[] prompt) throws IOException, InterruptedException;
-}
 
 @RestController
 @RequestMapping("/api/v1")
@@ -40,6 +39,11 @@ class ChatController {
         return user.getName();
     }
 
+    @ExceptionHandler(ResponseStatusException.class)
+    ProblemDetail error(ResponseStatusException error) {
+        return error.getBody();
+    }
+
     @GetMapping("/chats")
     List<String> list(Principal user) {
         return chats.list(user.getName());
@@ -61,6 +65,12 @@ class ChatController {
         return chats.history(id);
     }
 
+    @GetMapping("/chats/{id}/turns")
+    List<Turn> turns(Principal user, @PathVariable String id) {
+        if (!chats.owns(user.getName(), id)) throw new ResponseStatusException(NOT_FOUND);
+        return chats.turns(id);
+    }
+
     @PostMapping("/chats/{id}")
     String send(Principal user, @PathVariable String id, @RequestBody Prompt prompt) {
         if (prompt.content() == null || prompt.content().isBlank()) throw new ResponseStatusException(BAD_REQUEST);
@@ -74,19 +84,36 @@ class ChatController {
             if (input.length > maxInputBytes) {
                 throw new ResponseStatusException(CONTENT_TOO_LARGE, "Shorten the message or start a new chat");
             }
-            String reply = model.reply(input);
-            if (reply == null || reply.isBlank()) throw new ResponseStatusException(BAD_GATEWAY);
-            chats.append(id, position, prompt.content(), reply);
-            return reply;
-        } catch (IntegrityConstraintViolationException e) {
-            throw new ResponseStatusException(CONFLICT);
-        } catch (IOException e) {
-            throw new ResponseStatusException(BAD_GATEWAY);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new ResponseStatusException(SERVICE_UNAVAILABLE);
+            Instant started = Instant.now();
+            long startNanos = System.nanoTime();
+            ModelReply reply = invoke(input);
+            long duration = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos);
+            try {
+                chats.record(id, position, prompt.content(), reply, started, duration);
+            } catch (IntegrityConstraintViolationException e) {
+                chats.record(id, position, null, reply.failed("stale_turn"), started, duration);
+                throw new ResponseStatusException(CONFLICT);
+            }
+            if ("interrupted".equals(reply.error())) throw new ResponseStatusException(SERVICE_UNAVAILABLE);
+            if (reply.error() != null) throw new ResponseStatusException(BAD_GATEWAY);
+            return reply.text();
         } finally {
             active.remove(id);
+        }
+    }
+
+    private ModelReply invoke(byte[] input) {
+        try {
+            ModelReply reply = model.reply(input);
+            if (reply.error() == null && (reply.text() == null || reply.text().isBlank())) {
+                return reply.failed("empty_reply");
+            }
+            return reply;
+        } catch (IOException e) {
+            return ModelReply.failure("provider_io");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return ModelReply.failure("interrupted");
         }
     }
 }

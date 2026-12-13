@@ -1,8 +1,34 @@
 # Bureau status
 
+13 December 2026 — Local [chat lab](docs/bureau.md). Chat, activity and turn history remain. The planning experiment and its terminal commands are parked. A clean build passed 17 tests with simulated chat, Node and local Caddy. The VPS still has its earlier deployment as far as the last recorded check shows. No live check or deployment in this pass.
+
+13 December 2026 — Local checkout only. The [CLI lab](README.md#inspect-a-request-without-a-model) retains chat, activity and the allocation sample. Removed the recorded loop demo. All 22 current tests passed with Node and Caddy enabled. Starting the server and running the sample left a temporary database containing an old recording byte-for-byte unchanged. No deployment or data migration.
+
+See the [DevOps ledger](docs/devops.md) for the request path, Docker decisions, service checks and recovery procedures. The history reflects recorded observations through 13 December 2026.
+
+13 December 2026 — Deployed shorter passphrase support and a 60-second lockout after three consecutive failures. Personal login still unset. Verified the helper with a short random input in a temporary VPS directory. All 27 tests passed locally.
+
+13 December 2026 — Bureau's passphrase form replaces Basic Auth. Public HTTPS redirected to /cli/login with no Basic challenge. Verified temporary sign-in, activity access, sign-out and denial after logout on the VPS. The test credential was removed. Set the first personal passphrase using [the SSH helper](tools/README.md#web-terminal-on-the-vps). All 26 tests passed.
+
+13 December 2026 — [HTTPS terminal](tools/README.md#web-terminal-on-the-vps) deployed at https://bureau.alexander.fish/cli. Set the personal passphrase over SSH before use. API loopback and authenticated activity verified. Sample allocation returned 200 via Caddy. No provider or adviser installed. Both authoritative DNS servers returned 51.161.179.46 for bureau. Laptop resolver still cached NXDOMAIN at handoff, so HTTPS was checked with curl --resolve. Elsewhere returned 200 when addressed directly but its authoritative DNS lookup returned NXDOMAIN. No DNS edits by Codex.
+
+13 December 2026 — [Bureau terminal](tools/README.md) tested locally with Node 24 built-in fetch and Java 25. All 25 tests passed with BUREAU_TEST_NODE enabled. The packaged API read a temporary owner-only token from a Spring config tree. Activity required authentication and sample allocation succeeded. SSH inspection found no listener on 8765 or installed Java, Node or Codex on the VPS PATH. Private Compose deployment awaits approval. No VPS changes, provider login or live inference. The drafting controller was absent from this build.
+
+**Current milestone — visible, reviewable delegation.** [The Observer](docs/planning/observer.md), [The Adviser](docs/planning/adviser.md) and [The Allocator](docs/planning/allocator.md) are independent implementation briefs. The [shared contract](docs/planning/contract.md) describes proposed endpoints. Reasoning uses the injected model. Execution remains a recommendation.
+
+Use the same working snapshot for all three threads. At briefing time the turn-history changes, including ModelReply.java, and the new specs were outside HEAD. Verify the files are present before using a separate checkout.
+
+## Existing foundation and later proposals
+
+The [Chat interface and handoff](docs/workspace.md#chat--think-it-through) are proposed. Current delivery remains API-only.
+
+[Know how much Codex allowance remains](docs/codex-allowance.md) is proposed. The local Codex account query was verified. The Bureau endpoint and sampling are pending.
+
+13 December 2026 — [Know what happened on every turn](README.md#inspect-a-conversations-turns) is implemented. Four simulated attempts survived restart with model, duration, nullable usage and safe errors. All 14 Java tests passed. The adapter was checked against Codex 0.177.4 source and a local stand-in. Live provider output remains unverified for this change.
+
 [Turning repeatable skills into API endpoints](docs/workspace.md#turn-repeatable-skills-into-api-endpoints) is a standing design directive. Skill endpoints and automatic selection are future work.
 
-[Phase 1](docs/tickets.md) covers finding conversations, bounding model requests and a phone-sized local chat page. The review found only README.md tracked by Git, so a fresh checkout currently lacks the application.
+[Phase 1](docs/tickets.md) passed 12 Java tests and a four-turn curl check with a simulated provider. Recent conversation summaries, per-chat send guards and a configurable UTF-8 input limit are active. The local API returned 401, 409 and 413 as expected. Frontend work is deferred.
 
 The [visual stretch goal](docs/workspace.md#visual-stretch-goal) draws on *ZERO PARADES* and *Disco Elysium*.
 
